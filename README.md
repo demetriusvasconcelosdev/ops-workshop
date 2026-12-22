@@ -26,27 +26,31 @@ Uma trilha prática com três desafios de containers e Kubernetes. Cada etapa in
 
 O servidor usa leitura segura do YAML, recusa âncoras, aliases e entradas acima de 6.000 caracteres. Os exercícios verificam campos específicos e seus tipos. Uma aprovação não equivale a validar o esquema completo nem a executar o manifesto. O ambiente dispensa shell, Docker e cluster. A progressão é didática e pode ser reiniciada pelo aluno.
 
-### Execução local
+## Executar no terminal ou no navegador
 
-Com Python 3.12, na raiz do projeto, execute os comandos abaixo. A interface fica em [localhost:8000](http://localhost:8000).
+Com Go 1.27, compile a CLI Cobra e valide o [exemplo](valid.yaml) antes de iniciar a interface.
 
 ```sh
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app:app --host 127.0.0.1 --port 8000
+go test ./...
+go build -o bin/oficina .
+./bin/oficina list
+./bin/oficina check 0 valid.yaml
+./bin/oficina serve
 ```
 
-Use `python -m pytest -q` para executar os testes.
+Abra a [oficina](http://127.0.0.1:8000), o [Swagger UI](http://127.0.0.1:8000/docs) ou a [especificação OpenAPI](docs/openapi.json). O comando `check` retorna código diferente de zero em caso de falha.
 
-Para adicionar uma etapa, defina um `Lab` em [labs.py](labs.py) com enunciado, dica, manifesto e pares de caminho e valor esperado. Inclua uma solução em [test_labs.py](test_labs.py). Os testes verificam os exemplos incompletos, as soluções e entradas malformadas.
+![Operações HTTP](docs/swagger.png)
 
-## Contrato da API
+## Arquitetura e Kubernetes
 
-Abra o [Swagger UI](http://localhost:8000/docs) com o serviço em execução ou consulte o [OpenAPI versionado](docs/openapi.json). A rota `GET /health` informa se o processo está ativo.
+O [domínio](domain/lab.go) compara os campos com o gabarito. A [aplicação](application/course.go) seleciona o laboratório e delega a leitura do documento a uma porta. Os adaptadores atendem YAML, CLI, HTTP e client-go. As duas interfaces usam o mesmo caso de uso e o [mesmo conteúdo](content/labs.json), incorporado ao executável.
 
-<details><summary>Visualizar o Swagger local</summary>
+Com `--namespace aula`, o client-go usa o contexto Kubernetes atual para ler somente a chave `labs.json` do ConfigMap `oficina`. O exemplo abaixo pressupõe namespace e ConfigMap existentes. Use uma fonte de exercícios confiável.
 
-![Operações no Swagger UI](docs/swagger.png)
+```sh
+./bin/oficina list --namespace aula
+./bin/oficina serve --namespace aula
+```
 
-</details>
+O teste [do adaptador](adapters/kubernetes_test.go) simula a API Kubernetes e verifica o método e o caminho da leitura. O servidor web e o avaliador não alteram o cluster. A trilha usa validação declarativa, sem terminal remoto ou provisionamento de laboratórios isolados.

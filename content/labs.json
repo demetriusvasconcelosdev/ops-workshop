@@ -1,0 +1,48 @@
+[
+  {
+    "title": "Subir o serviço",
+    "prompt": "Crie um serviço Compose chamado web com a imagem nginx:1.27-alpine e publique a porta 80 em 8080 apenas no loopback.",
+    "hint": "A sintaxe curta usa endereço:porta-do-host:porta-do-container.",
+    "starter": "services:\n  web:\n    image: nginx\n    ports:\n      - \"8080:80\"\n",
+    "rules": {
+      "services.web.image": "nginx:1.27-alpine",
+      "services.web.ports": [
+        "127.0.0.1:8080:80"
+      ]
+    }
+  },
+  {
+    "title": "Replicar a aplicação",
+    "prompt": "Ajuste o Deployment para três réplicas. Use o rótulo app igual a oficina no seletor e no template. Preserve a imagem do Nginx.",
+    "hint": "O Deployment identifica seus Pods pelo seletor spec.selector.matchLabels.",
+    "starter": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: oficina\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: oficina\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.27-alpine\n",
+    "rules": {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata.name": "oficina",
+      "spec.replicas": 3,
+      "spec.selector.matchLabels": {
+        "app": "oficina"
+      },
+      "spec.template.metadata.labels.app": "oficina",
+      "spec.template.spec.containers.0.image": "nginx:1.27-alpine"
+    }
+  },
+  {
+    "title": "Conectar o tráfego",
+    "prompt": "Complete o Service ClusterIP. Selecione os Pods com app igual a oficina e encaminhe a porta 8080 para 80.",
+    "hint": "port é a porta do Service. targetPort é a porta do container.",
+    "starter": "apiVersion: v1\nkind: Service\nmetadata:\n  name: entrada\nspec:\n  type: NodePort\n  selector:\n    app: web\n  ports:\n    - port: 8080\n      targetPort: 8000\n",
+    "rules": {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata.name": "entrada",
+      "spec.type": "ClusterIP",
+      "spec.selector": {
+        "app": "oficina"
+      },
+      "spec.ports.0.port": 8080,
+      "spec.ports.0.targetPort": 80
+    }
+  }
+]
